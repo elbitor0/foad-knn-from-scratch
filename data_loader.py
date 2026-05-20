@@ -30,7 +30,7 @@ def normalize(X):
 
 def load_normalized_data(file_path, target_col="target"):
 	print("Loading data phase")
-	X, Y = load_data(file_path, target_col="target")
+	X, Y = load_data(file_path, target_col=target_col)
 	standard_scaler_object, X_normalized = normalize(X)
 	print("Sucess : Loading data")
 	print("-"*20)
@@ -38,5 +38,4 @@ def load_normalized_data(file_path, target_col="target"):
 
 
 
-if __name__ == "__main__":
-	X_normalized, Y, standard_scaler_object = load_normalized_data(file_path="bienetre.csv")
+
