@@ -1,6 +1,7 @@
 import pandas as pd
 from data_loader import load_normalized_data
 import numpy as np
+from tqdm import tqdm
 
 class KNN:
     
@@ -9,22 +10,22 @@ class KNN:
         
     def tp_target(self, target, prediction, test):
         target_mask = np.full(len(prediction),target)
-        array_result = (np.array(prediction) == np.array(test)) == (np.array(prediction) == target_mask)
+        array_result = (np.array(prediction) == np.array(test)) & (np.array(prediction) == target_mask)
         return np.sum(array_result==True)
     
     def fp_target(self,target, prediction, test):
         target_mask = np.full(len(prediction),target)
-        array_result = (np.array(prediction) != np.array(test)) == (np.array(prediction) == target_mask)
+        array_result = (np.array(prediction) != np.array(test)) & (np.array(prediction) == target_mask)
         return np.sum(array_result==True)
     def fn_target(self,target, prediction, test):
         target_mask = np.full(len(prediction),target)
-        array_result = (np.array(prediction) != np.array(test)) == (np.array(test) == target_mask)
+        array_result = (np.array(prediction) != np.array(test)) & (np.array(test) == target_mask)
         return np.sum(array_result==True)
     
     def list_distance(self,list_a,list_b):
         array_a = np.array(list_a)
         array_b = np.array(list_b)
-        return np.mean(array_a - array_b)
+        return (np.sum((array_a - array_b)**2))**(1/2)
     
     def precision_target(self, target, prediction, test):
         tp =self.tp_target(target,prediction,test)
@@ -53,13 +54,13 @@ class KNN:
         predictions = []
         y_list = list(self.y)
         
-        for test in tests:
+        for test in tqdm(tests):
             train_line_index = 0
             distances_to_test = {}
             for train_val in self.X:
                 distances_to_test[train_line_index]= self.list_distance(test,train_val)
                 train_line_index+=1
-            neighbors =  sorted(distances_to_test,key=distances_to_test.get,reverse=True)[:self.n_neighbors]
+            neighbors =  sorted(distances_to_test,key=distances_to_test.get)[:self.n_neighbors]
             
             vote = [y_list[index] for index in neighbors]
             most_occuring_target = max(list(set(vote)),key=vote.count)
@@ -69,15 +70,15 @@ class KNN:
     def evaluate(self,X_normalized, Y, n_neighbors =5 ,n_splits=10):
 
         scores=[]
-        for split in range(n_splits):
+        for split in tqdm(range(n_splits)):
             knn = KNN(n_neighbors=n_neighbors)
             fold_start = split*len(X_normalized)//n_splits
             fold_stop = len(X_normalized) \
                 if split == n_splits-1 \
                 else (split+1)*len(X_normalized)//n_splits
-            fold = knn.fit(X_normalized[fold_start::fold_stop],Y[fold_start::fold_stop])
-            prediction = fold.predict(np.concatenate([X_normalized[:fold_start],X_normalized[fold_stop:]]))
-            scores.append(self.f1_score(prediction=prediction,test=np.concatenate([Y[:fold_start],Y[fold_stop:]])))
+            fold = knn.fit(np.concatenate([X_normalized[:fold_start],X_normalized[fold_stop:]]),np.concatenate([Y[:fold_start],Y[fold_stop:]]))
+            prediction = fold.predict(X_normalized[fold_start:fold_stop])
+            scores.append(self.f1_score(prediction=prediction,test=Y[fold_start:fold_stop]))
         
             
         print(f"f1-score moyen {np.array(scores).mean()} +/- {np.array(scores).std()}")
